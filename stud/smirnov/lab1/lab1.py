@@ -9,6 +9,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 
 from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import PolynomialFeatures
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import r2_score, mean_absolute_error
 
@@ -40,17 +41,24 @@ print("Точек для обучения:", len(x_train))
 print("Точек для проверки:", len(x_test))
 
 # ===== Шаг 4. Выбор модели регрессии =====
-# Прямая: даём модели только столбец x
-X_train_line = np.column_stack([x_train])
-X_test_line = np.column_stack([x_test])
+# Для каждой формулы создаём "сборщик столбцов": degree=1 даёт x,
+# degree=2 даёт x и x^2, degree=3 даёт x, x^2 и x^3
+poly_line = PolynomialFeatures(degree=1, include_bias=False)
+poly_parab = PolynomialFeatures(degree=2, include_bias=False)
+poly_cub = PolynomialFeatures(degree=3, include_bias=False)
 
-# Парабола: даём столбцы x и x^2
-X_train_parab = np.column_stack([x_train, x_train**2])
-X_test_parab = np.column_stack([x_test, x_test**2])
+# reshape(-1, 1) превращает набор чисел в один столбец (так требует sklearn)
+# Прямая: столбец x
+X_train_line = poly_line.fit_transform(x_train.reshape(-1, 1))
+X_test_line = poly_line.transform(x_test.reshape(-1, 1))
 
-# Кубическая кривая: даём столбцы x, x^2 и x^3
-X_train_cub = np.column_stack([x_train, x_train**2, x_train**3])
-X_test_cub = np.column_stack([x_test, x_test**2, x_test**3])
+# Парабола: столбцы x и x^2
+X_train_parab = poly_parab.fit_transform(x_train.reshape(-1, 1))
+X_test_parab = poly_parab.transform(x_test.reshape(-1, 1))
+
+# Кубическая кривая: столбцы x, x^2 и x^3
+X_train_cub = poly_cub.fit_transform(x_train.reshape(-1, 1))
+X_test_cub = poly_cub.transform(x_test.reshape(-1, 1))
 
 # ===== Шаг 5. Обучение моделей =====
 model_line = LinearRegression()
@@ -89,9 +97,10 @@ print(f"y = {b0:.3f} {b1:+.3f}*x {b2:+.3f}*x^2 {b3:+.3f}*x^3")
 # ===== Шаг 7. Визуализация результата: три формулы =====
 x_plot = np.linspace(x.min(), x.max(), 200)
 
-y_plot_line = model_line.predict(np.column_stack([x_plot]))
-y_plot_parab = model_parab.predict(np.column_stack([x_plot, x_plot**2]))
-y_plot_cub = model_cub.predict(np.column_stack([x_plot, x_plot**2, x_plot**3]))
+x_plot_col = x_plot.reshape(-1, 1)
+y_plot_line = model_line.predict(poly_line.transform(x_plot_col))
+y_plot_parab = model_parab.predict(poly_parab.transform(x_plot_col))
+y_plot_cub = model_cub.predict(poly_cub.transform(x_plot_col))
 
 plt.figure(figsize=(8, 5))
 plt.scatter(x, y, s=15, color="gray", label="Точки")
